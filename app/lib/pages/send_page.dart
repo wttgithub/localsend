@@ -11,6 +11,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
+import 'package:localsend_app/util/send_targets.dart';
 import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
 import 'package:localsend_app/widget/animations/initial_slide_transition.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
@@ -133,9 +134,10 @@ class _SendPageState extends State<SendPage> with Refena {
                           ),
                           const SizedBox(height: 20),
                           Hero(
-                            tag: 'device-${targetDevice.ip}',
+                            tag: targetDevice.sendTargetKey,
                             child: DeviceListTile(
                               device: targetDevice,
+                              showAddress: true,
                               nameOverride: targetFavoriteEntry?.alias,
                             ),
                           ),

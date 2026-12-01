@@ -22,6 +22,7 @@ import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/send_mode_help_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/util/send_targets.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/list_tile/device_placeholder_list_tile.dart';
 import 'package:localsend_app/widget/opacity_slideshow.dart';
@@ -212,7 +213,7 @@ class SendTab extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
                 child: Hero(
-                  tag: 'device-${device.ip}',
+                  tag: device.sendTargetKey,
                   child: vm.sendMode == SendMode.multiple
                       ? _MultiSendDeviceListTile(
                           device: device,
@@ -222,6 +223,7 @@ class SendTab extends StatelessWidget {
                         )
                       : DeviceListTile(
                           device: device,
+                          showAddress: true,
                           isFavorite: favoriteEntry != null,
                           nameOverride: favoriteEntry?.alias,
                           onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
@@ -529,7 +531,7 @@ class _MultiSendDeviceListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ref = context.ref;
-    final session = ref.watch(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
+    final session = ref.watch(sendProvider).values.firstWhereOrNull((s) => s.target.sendTargetKey == device.sendTargetKey);
     final String? info;
     final double? progress;
     if (session != null) {
@@ -550,6 +552,7 @@ class _MultiSendDeviceListTile extends StatelessWidget {
     }
     return DeviceListTile(
       device: device,
+      showAddress: true,
       info: info,
       progress: progress,
       isFavorite: isFavorite,

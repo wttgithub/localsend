@@ -8,6 +8,7 @@ import 'package:localsend_isolates/model/device.dart';
 class DeviceListTile extends StatelessWidget {
   final Device device;
   final bool isFavorite;
+  final bool showAddress;
 
   /// If not null, this name is used instead of [Device.alias].
   /// This is the case when the device is marked as favorite.
@@ -21,6 +22,7 @@ class DeviceListTile extends StatelessWidget {
   const DeviceListTile({
     required this.device,
     this.isFavorite = false,
+    this.showAddress = false,
     this.nameOverride,
     this.info,
     this.progress,
@@ -31,6 +33,7 @@ class DeviceListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeColor = Color.lerp(Theme.of(context).colorScheme.secondaryContainer, Colors.white, 0.3)!;
+    final ip = device.ip;
     return CustomListTile(
       icon: Icon(device.deviceType.icon, size: 46),
       title: Row(
@@ -53,6 +56,8 @@ class DeviceListTile extends StatelessWidget {
         runSpacing: 10,
         spacing: 10,
         children: [
+          if (showAddress && ip != null)
+            Text(ip.contains(':') ? '[$ip]:${device.port}' : '$ip:${device.port}', style: const TextStyle(color: Colors.grey)),
           if (info != null)
             Text(info!, style: const TextStyle(color: Colors.grey))
           else if (progress != null)

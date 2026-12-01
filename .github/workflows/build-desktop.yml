@@ -1,0 +1,96 @@
+name: Build LocalSend Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/localsend-multi-nic]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-2025
+          - platform: macos
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: stable
+
+      - name: Prepare Rust
+        run: rustc --version
+
+      - name: Resolve packages and test send targets
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter test test/unit/util/send_targets_test.dart
+
+      - name: Build and package Windows x64
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $sdk = 'C:\Program Files (x86)\Windows Kits\10'
+          $makepri = Get-ChildItem "$sdk\bin\10.*\x64\makepri.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } |
+            Select-Object -Last 1
+          if (-not $makepri) { throw 'Windows SDK makepri.exe was not found' }
+
+          & $makepri.FullName new /pr support\build\msix\content /cf support\build\msix\priconfig.xml /mn support\build\msix\content\AppxManifest.xml /of support\build\msix\content\resources.pri /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & "$sdk\App Certification Kit\makeappx.exe" pack /o /d support\build\msix\content /nv /p app\windows\localsend_msix_helper.msix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Push-Location app
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+          $release = 'app\build\windows\x64\runner\Release'
+          Copy-Item 'support\build\windows\x64\*.dll' $release
+          Remove-Item "$release\localsend_msix_helper.msix", "$release\install_msix_helper.ps1", "$release\localsend_app.exe.manifest"
+          '{}' | Set-Content -Path "$release\settings.json" -Encoding utf8
+          Compress-Archive -Path "$release\*" -DestinationPath 'app\LocalSend-windows-x64.zip'
+
+      - name: Build and package macOS
+        if: matrix.platform == 'macos'
+        working-directory: app
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/localsend-signing.xcconfig" <<'EOF'
+          CODE_SIGN_STYLE = Manual
+          CODE_SIGN_IDENTITY = -
+          CODE_SIGN_IDENTITY[sdk=macosx*] = -
+          DEVELOPMENT_TEAM =
+          PROVISIONING_PROFILE_SPECIFIER =
+          EOF
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/localsend-signing.xcconfig"
+
+          # The upstream share extension uses a team-scoped app group.
+          for entitlements in macos/Runner/Release.entitlements macos/ShareExtension/ShareExtension.entitlements; do
+            if /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$entitlements" >/dev/null 2>&1; then
+              /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups' "$entitlements"
+            fi
+          done
+
+          flutter build macos --release
+          ditto -c -k --keepParent build/macos/Build/Products/Release/LocalSend.app LocalSend-macos.zip
+
+      - name: Upload build
+        uses: actions/upload-artifact@v6
+        with:
+          name: LocalSend-${{ matrix.platform }}
+          path: app/LocalSend-${{ matrix.platform }}*.zip
+          if-no-files-found: error
