@@ -2,6 +2,13 @@ name: Build LocalSend Desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        required: true
+        default: both
+        options: [both, windows, macos]
   push:
     branches: [codex/localsend-multi-nic]
 
@@ -13,12 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: windows
-            runner: windows-2025
-          - platform: macos
-            runner: macos-15
-    runs-on: ${{ matrix.runner }}
+        platform: ${{ fromJSON((inputs.platform == 'macos' || startsWith(github.event.head_commit.message, 'CI macOS:')) && '["macos"]' || inputs.platform == 'windows' && '["windows"]' || '["windows","macos"]') }}
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-2025' || 'macos-15-intel' }}
 
     steps:
       - uses: actions/checkout@v6
