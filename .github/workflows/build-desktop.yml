@@ -17,7 +17,7 @@ jobs:
           - platform: windows
             runner: windows-2025
           - platform: macos
-            runner: macos-26
+            runner: macos-15
     runs-on: ${{ matrix.runner }}
 
     steps:
@@ -68,6 +68,8 @@ jobs:
         if: matrix.platform == 'macos'
         working-directory: app
         shell: bash
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
         run: |
           xcodebuild -version
           cat > "$RUNNER_TEMP/localsend-signing.xcconfig" <<'EOF'
