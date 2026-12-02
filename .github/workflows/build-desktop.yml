@@ -92,7 +92,12 @@ jobs:
           done
 
           flutter build macos --release
-          ditto -c -k --keepParent build/macos/Build/Products/Release/LocalSend.app LocalSend-macos.zip
+          app_bundle=build/macos/Build/Products/Release/LocalSend.app
+          # The plugin changes the helper's Info.plist when embedding it.
+          codesign --force --sign - --preserve-metadata=entitlements,flags "$app_bundle/Contents/Library/LoginItems/LaunchAtLoginHelper.app"
+          codesign --force --sign - --preserve-metadata=entitlements,flags "$app_bundle"
+          codesign --verify --deep --strict --all-architectures "$app_bundle"
+          ditto -c -k --keepParent "$app_bundle" LocalSend-macos.zip
 
       - name: Upload build
         uses: actions/upload-artifact@v6
