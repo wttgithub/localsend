@@ -91,6 +91,8 @@ jobs:
             fi
           done
 
+          # Ad-hoc signatures have no team ID, including for the bundled frameworks.
+          /usr/libexec/PlistBuddy -c 'Add :com.apple.security.cs.disable-library-validation bool true' macos/Runner/Release.entitlements
           flutter build macos --release
           app_bundle=build/macos/Build/Products/Release/LocalSend.app
           # The plugin changes the helper's Info.plist when embedding it.
